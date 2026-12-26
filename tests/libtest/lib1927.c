@@ -62,11 +62,14 @@ static CURLcode test_lib1927(const char *URL)
 
   /* 1927: the file was read by the first transfer, the next one must not
      read it again. 1930: the file did not exist for the first transfer, so
-     the next one must read it */
+     the next one must read it. 1950: the file is set again, so the next
+     one must read it */
   if(!t1927_replace(libtest_arg3, libtest_arg2)) {
     result = TEST_ERR_FOPEN;
     goto test_cleanup;
   }
+  if(testnum == 1950)
+    easy_setopt(curl, CURLOPT_COOKIEFILE, libtest_arg2);
   result = curl_easy_perform(curl);
   if(result)
     goto test_cleanup;

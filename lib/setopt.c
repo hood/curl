@@ -1622,6 +1622,7 @@ static CURLcode cookiefile(struct Curl_easy *data, const char *ptr)
        them later */
     if(Curl_slist_add(&data->state.cookielist, ptr))
       return CURLE_OUT_OF_MEMORY;
+    Curl_cookie_setfile(data, ptr);
   }
   else {
     /* clear the list of cookie files */

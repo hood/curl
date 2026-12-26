@@ -1360,6 +1360,35 @@ static bool cookie_file_in(const struct curl_slist *l, const char *file)
   return FALSE;
 }
 
+/* a file is at most once in each list */
+static void cookie_file_forget(struct curl_slist **lp, const char *file)
+{
+  for(; *lp; lp = &(*lp)->next) {
+    if(!strcmp((*lp)->data, file)) {
+      struct curl_slist *l = *lp;
+      *lp = l->next;
+      l->next = NULL;
+      curl_slist_free_all(l);
+      return;
+    }
+  }
+}
+
+/*
+ * Curl_cookie_setfile() is called when 'file' is set with CURLOPT_COOKIEFILE.
+ * A file set again is read again by the next transfer, even if the jar
+ * already read it once.
+ */
+void Curl_cookie_setfile(struct Curl_easy *data, const char *file)
+{
+  if(!data->cookies)
+    return;
+  Curl_share_lock(data, CURL_LOCK_DATA_COOKIE, CURL_LOCK_ACCESS_SINGLE);
+  cookie_file_forget(&data->cookies->loaded, file);
+  cookie_file_forget(&data->cookies->loaded_nosession, file);
+  Curl_share_unlock(data, CURL_LOCK_DATA_COOKIE);
+}
+
 /* A file read with COOKIE_NOSESSION lacks its session cookies, so it only
    counts as read for a load that drops them too */
 static bool cookie_file_loaded(const struct CookieInfo *ci, const char *file,

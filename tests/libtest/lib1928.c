@@ -63,10 +63,15 @@ static CURLcode test_lib1928(const char *URL)
   /* 1928: the file was read by the first transfer and must not be read
      again, so the entry added here is not in the cache saved on cleanup.
      1929: the file did not exist for the first transfer, so the second
-     one must read it */
+     one must read it.
+     1932: the file is set again, so the second transfer must read it */
   if(!t1928_replace(libtest_arg3, libtest_arg2)) {
     result = TEST_ERR_FOPEN;
     goto test_cleanup;
+  }
+  if(testnum == 1932) {
+    easy_setopt(curl, CURLOPT_HSTS, NULL);
+    easy_setopt(curl, CURLOPT_HSTS, libtest_arg2);
   }
   result = curl_easy_perform(curl);
 

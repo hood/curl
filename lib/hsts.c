@@ -662,6 +662,29 @@ CURLcode Curl_hsts_loadfile(struct Curl_easy *data,
 }
 
 /*
+ * Curl_hsts_setfile() is called when 'file' is set with CURLOPT_HSTS. A file
+ * set again is read again by the next transfer, even if this cache already
+ * read it once.
+ */
+void Curl_hsts_setfile(struct Curl_easy *data, struct hsts *h,
+                       const char *file)
+{
+  struct curl_slist **lp;
+  Curl_share_lock(data, CURL_LOCK_DATA_HSTS, CURL_LOCK_ACCESS_SINGLE);
+  /* a file is at most once in the list */
+  for(lp = &h->loaded; *lp; lp = &(*lp)->next) {
+    if(!strcmp((*lp)->data, file)) {
+      struct curl_slist *l = *lp;
+      *lp = l->next;
+      l->next = NULL;
+      curl_slist_free_all(l);
+      break;
+    }
+  }
+  Curl_share_unlock(data, CURL_LOCK_DATA_HSTS);
+}
+
+/*
  * Curl_hsts_loadcb() loads HSTS from callback
  */
 CURLcode Curl_hsts_loadcb(struct Curl_easy *data, struct hsts *h)
